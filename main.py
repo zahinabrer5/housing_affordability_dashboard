@@ -429,6 +429,7 @@ def main():
     print(f'rent_to_income outliers:\n{get_series_outliers(tidy["rent_to_income"]).to_list()}')
     print(f'Number of imputed rows: {tidy["is_imputed"].sum()}')
     print(f'Number of unknown avg_rent: {tidy["avg_rent"].isna().sum()}')
+    print()
 
     out_path = DATA_DIR / 'processed' / 'tidy.parquet'
     out_path.parent.mkdir(parents=True, exist_ok=True)

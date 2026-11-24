@@ -9,5 +9,6 @@ Run the following commands from the root directory after cloning:
 python -m venv venv
 source venv/bin/activate # or run the following on Windows' Command Prompt: venv\Scripts\activate.bat
 pip install -r requirements.txt
+python main.py # will tell you to make directories for data if not made already
 panel serve app.py --show # enjoy :)
 ```
