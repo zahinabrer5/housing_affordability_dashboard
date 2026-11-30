@@ -11,17 +11,33 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-pn.extension('tabulator')
+# Mobile-friendly CSS: prevent horizontal page overflow and tighten padding on phones
+MOBILE_CSS = """
+html, body {
+    overflow-x: hidden;
+}
+@media (max-width: 768px) {
+    .card-margin {
+        margin: 4px !important;
+        padding: 8px !important;
+    }
+    #main {
+        padding: 6px !important;
+    }
+}
+"""
+
+pn.extension('tabulator', raw_css=[MOBILE_CSS])
 hv.extension('bokeh')
 
-# Keep every plot's pan/zoom ranges independent even when charts share dimension names ('avg_rent', 'city')
+# Keep every plot's pan/zoom ranges independent and avoid hijacking phone touch-scroll
 hv.opts.defaults(
-    hv.opts.Curve(axiswise=True),
-    hv.opts.Bars(axiswise=True),
-    hv.opts.Points(axiswise=True),
+    hv.opts.Curve(axiswise=True, active_tools=[]),
+    hv.opts.Bars(axiswise=True, active_tools=[]),
+    hv.opts.Points(axiswise=True, active_tools=[]),
     hv.opts.Labels(axiswise=True),
     hv.opts.HLine(axiswise=True),
-    hv.opts.Overlay(axiswise=True),
+    hv.opts.Overlay(axiswise=True, active_tools=[]),
 )
 
 df = pd.read_parquet('data/processed/tidy.parquet')
@@ -50,14 +66,37 @@ CLUSTER_LABELS = {
     ],
 }
 
-# global filters
-city = pn.widgets.MultiSelect(name='Cities', options=CITIES, value=CITIES[:4], size=8)
-structure = pn.widgets.Select(name='Dwelling type', options=sorted(df.structure.unique()), value='Apartment + row')
-bedroom = pn.widgets.Select(name='Bedrooms', options=BEDROOM_ORDER + ['Total'], value='2 Bedroom')
-years = pn.widgets.IntRangeSlider(
-    name='Years', start=MIN_YEAR, end=MAX_YEAR, value=(MIN_YEAR, MAX_YEAR), step=1
+# global filters (stretch_width so sidebar fits cleanly on phones)
+city = pn.widgets.MultiChoice(
+    name='Cities', options=CITIES, value=CITIES[:4], sizing_mode='stretch_width'
 )
-income = pn.widgets.IntInput(name='Your household income ($/year)', value=70000, step=5000, start=10000)
+structure = pn.widgets.Select(
+    name='Dwelling type',
+    options=sorted(df.structure.unique()),
+    value='Apartment + row',
+    sizing_mode='stretch_width',
+)
+bedroom = pn.widgets.Select(
+    name='Bedrooms',
+    options=BEDROOM_ORDER + ['Total'],
+    value='2 Bedroom',
+    sizing_mode='stretch_width',
+)
+years = pn.widgets.IntRangeSlider(
+    name='Years',
+    start=MIN_YEAR,
+    end=MAX_YEAR,
+    value=(MIN_YEAR, MAX_YEAR),
+    step=1,
+    sizing_mode='stretch_width',
+)
+income = pn.widgets.IntInput(
+    name='Your household income ($/year)',
+    value=70000,
+    step=5000,
+    start=10000,
+    sizing_mode='stretch_width',
+)
 
 # the following ensures that the user input is preserved across browser reloads
 if pn.state.location:
@@ -69,25 +108,34 @@ if pn.state.location:
 
 # local filters
 trend_mode = pn.widgets.RadioButtonGroup(
-    name='Trend units', options=['$ per month', 'Index (first year = 100)'], value='$ per month'
+    name='Trend units',
+    options=['$ per month', 'Index (first year = 100)'],
+    value='$ per month',
+    sizing_mode='stretch_width',
+    max_width=340,
 )
 cluster_year = pn.widgets.Select(
-    name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=95
+    name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=90
 )
 cluster_k = pn.widgets.RadioButtonGroup(
-    name='Clusters (k)', options=[2, 3], value=3, width=95, align='end'
+    name='Clusters (k)', options=[2, 3], value=3, width=90, align='end'
 )
 cluster_highlight = pn.widgets.Select(
-    name='Highlight cluster', options=['All'] + CLUSTER_LABELS[3], value='All', width=255
+    name='Highlight cluster',
+    options=['All'] + CLUSTER_LABELS[3],
+    value='All',
+    sizing_mode='stretch_width',
+    min_width=180,
+    max_width=280,
 )
 unit_year = pn.widgets.Select(
-    name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=110
+    name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=105
 )
 swarm_year = pn.widgets.Select(
-    name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=110
+    name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=105
 )
 afford_year = pn.widgets.Select(
-    name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=110
+    name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=105
 )
 
 
@@ -106,6 +154,39 @@ def _sync_year_selectors(event):
 
 cluster_k.param.watch(_sync_cluster_options, 'value')
 years.param.watch(_sync_year_selectors, 'value')
+
+
+def _panel_card(*items, basis=440, grow=1):
+    """Responsive card that sits side-by-side on desktop and stacks 100% wide on phones."""
+    return pn.Column(
+        *items,
+        sizing_mode='stretch_width',
+        styles={
+            'flex': f'{grow} 1 {basis}px',
+            'min-width': '0',
+            'max-width': '100%',
+            'box-sizing': 'border-box',
+        },
+    )
+
+
+def _panel_header(title, subtitle=None):
+    """Wrapping Markdown header so long dynamic titles never clip on narrow phone screens."""
+    md = f'#### {title}'
+    if subtitle:
+        md += f'\n<span style="font-size:0.85em; color:#555;">{subtitle}</span>'
+    return pn.pane.Markdown(md, sizing_mode='stretch_width', margin=(0, 0, 4, 0))
+
+
+def _responsive_row(*cards):
+    """Wrapping row container for responsive panel pairs."""
+    return pn.FlexBox(
+        *cards,
+        flex_wrap='wrap',
+        align_items='stretch',
+        sizing_mode='stretch_width',
+        styles={'gap': '16px'},
+    )
 
 
 def subset(cities, structure, bedroom, years):
@@ -181,25 +262,53 @@ def _label_y_positions(frame, y_offset):
 def kpis(cities, structure, bedroom, years, income, sel_year):
     d = subset(cities, structure, bedroom, years)
     if d.empty:
-        return pn.pane.Markdown('No data for this selection.')
+        return pn.pane.Markdown('No data for this selection.', sizing_mode='stretch_width')
     last = d[d.year == d.year.max()]
     avg_rent = last.avg_rent.mean()
     n_over = int((d[d.year == sel_year].avg_rent * 12 / income * 100 > 30).sum())
     growth = (avg_rent / d[d.year == d.year.min()].avg_rent.mean() - 1) * 100
-    return pn.Row(
-        pn.indicators.Number(name=f'Average rent in {int(d.year.max())}', value=round(avg_rent), format='${value:,}'),
+
+    kpi_style = {
+        'flex': '1 1 200px',
+        'min-width': '0',
+        'max-width': '100%',
+        'padding': '8px 12px',
+        'border': '1px solid #e6e6e6',
+        'border-radius': '8px',
+    }
+    return pn.FlexBox(
         pn.indicators.Number(
-            name=f'Rent growth from {int(d.year.min())} to {int(d.year.max())}',
+            name=f'Average rent in {int(d.year.max())}',
+            value=round(avg_rent),
+            format='${value:,}',
+            font_size='28pt',
+            title_size='11pt',
+            sizing_mode='stretch_width',
+            styles=kpi_style,
+        ),
+        pn.indicators.Number(
+            name=f'Rent growth ({int(d.year.min())}-{int(d.year.max())})',
             value=round(growth, 1),
             format='{value}%',
             colors=[(10, 'green'), (20, 'orange'), (100, 'red')],
+            font_size='28pt',
+            title_size='11pt',
+            sizing_mode='stretch_width',
+            styles=kpi_style,
         ),
         pn.indicators.Number(
-            name=f'Cities with rent above 30% of your income in {sel_year}',
+            name=f'Cities > 30% of your income ({sel_year})',
             value=n_over,
             format='{value}',
             colors=[(0, 'green'), (max(len(last), 1), 'red')],
+            font_size='28pt',
+            title_size='11pt',
+            sizing_mode='stretch_width',
+            styles=kpi_style,
         ),
+        flex_wrap='wrap',
+        sizing_mode='stretch_width',
+        styles={'gap': '12px'},
     )
 
 
@@ -207,25 +316,33 @@ def kpis(cities, structure, bedroom, years, income, sel_year):
 def trend(cities, structure, bedroom, years, mode):
     d = subset(cities, structure, bedroom, years).copy()
     if d.empty:
-        return pn.pane.Markdown('No data for this selection.')
+        return pn.pane.Markdown('No data for this selection.', sizing_mode='stretch_width')
     if mode.startswith('Index'):
         d['value'] = d.groupby('city').avg_rent.transform(lambda s: s / s.iloc[0] * 100)
         ylabel = 'Rent index (first year = 100)'
+        yfmt = '0,0'
     else:
-        d['value'], ylabel = d.avg_rent, 'Average rent ($ per month)'
-    return d.hvplot.line(
+        d['value'], ylabel = d.avg_rent, 'Average rent ($/mo)'
+        yfmt = '$0,0'
+    plot = d.hvplot.line(
         x='year',
         y='value',
         by='city',
         ylabel=ylabel,
         xlabel='Year (October survey)',
+        yformatter=NumeralTickFormatter(format=yfmt),
         rot=25,
-        title='1. Average rent over time',
-        legend='right',
-        height=425,
-        width=800,
+        title='',
+        legend='bottom',
+        height=500,
+        responsive=True,
         hover_cols=['city'],
-    ).opts(axiswise=True)
+    ).opts(axiswise=True, toolbar='above', active_tools=[])
+    return pn.Column(
+        _panel_header('1. Average rent over time'),
+        pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
+        sizing_mode='stretch_width',
+    )
 
 
 # panel 2: affordability bars with 30% alert
@@ -237,9 +354,10 @@ def afford(cities, structure, bedroom, sel_year, income):
         & (df.year == sel_year)
     ].dropna(subset=['avg_rent']).copy()
     if d.empty:
-        return pn.pane.Markdown(f'No data for this selection in {sel_year}.')
+        return pn.pane.Markdown(f'No data for this selection in {sel_year}.', sizing_mode='stretch_width')
     d['pct_of_income'] = d.avg_rent * 12 / income * 100
     d = d.sort_values('pct_of_income', ascending=False)
+    max_pct_income = d.head(1)['pct_of_income'].item()
     bars = d.hvplot.bar(
         x='city',
         y='pct_of_income',
@@ -248,13 +366,24 @@ def afford(cities, structure, bedroom, sel_year, income):
         clim=(15, 45),
         colorbar=False,
         ylabel='Rent as % of your income',
+        ylim=(0, max(30, max_pct_income) + 5),
         xlabel='City',
-        title=f'2. Rent as % of your income ({sel_year}); red line = 30% threshold',
-        height=450,
-        width=600,
-        rot=30,
-    ).opts(axiswise=True)
-    return (bars * hv.HLine(30).opts(color='red', line_dash='dashed', axiswise=True)).opts(axiswise=True)
+        title='',
+        height=300,
+        responsive=True,
+        rot=45,
+    ).opts(axiswise=True, active_tools=[])
+    plot = (bars * hv.HLine(30).opts(color='red', line_dash='dashed', axiswise=True)).opts(
+        axiswise=True, responsive=True, height=400, toolbar='above', active_tools=[]
+    )
+    return pn.Column(
+        _panel_header(
+            f'2. Rent as % of your income ({sel_year})',
+            'Red dashed line = 30% affordability threshold',
+        ),
+        pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
+        sizing_mode='stretch_width',
+    )
 
 
 # panel 3: city-level K-means cluster scatter (income vs rent)
@@ -265,9 +394,12 @@ def cluster_scatter(cities, structure, bedroom, sel_year, k, highlight):
         & (df.year == sel_year)
     ].dropna(subset=['avg_rent', 'median_family_income']).copy().reset_index(drop=True)
     if d.empty:
-        return pn.pane.Markdown(f'No data for this selection in {sel_year}.')
+        return pn.pane.Markdown(f'No data for this selection in {sel_year}.', sizing_mode='stretch_width')
     if len(d) < k:
-        return pn.pane.Markdown(f'Need at least {k} cities with data in {sel_year} for k={k} clustering.')
+        return pn.pane.Markdown(
+            f'Need at least {k} cities with data in {sel_year} for k={k} clustering.',
+            sizing_mode='stretch_width',
+        )
 
     X = StandardScaler().fit_transform(d[['median_family_income', 'avg_rent']])
     km = KMeans(n_clusters=k, n_init=20, random_state=42).fit(X)
@@ -275,7 +407,7 @@ def cluster_scatter(cities, structure, bedroom, sel_year, k, highlight):
 
     sil_txt = ''
     if len(d) > k and len(np.unique(km.labels_)) > 1:
-        sil_txt = f', sil={silhouette_score(X, km.labels_):.2f}'
+        sil_txt = f', silhouette={silhouette_score(X, km.labels_):.2f}'
 
     # Order clusters by ascending mean rent and map to descriptive regime labels
     labels_for_k = CLUSTER_LABELS[k]
@@ -326,18 +458,26 @@ def cluster_scatter(cities, structure, bedroom, sel_year, k, highlight):
         label_df, kdims=['median_family_income', 'label_y'], vdims=['city']
     ).opts(text_font_size='8pt', text_color='#222222', text_baseline='middle', axiswise=True)
 
-    return (hv.Overlay(layers) * labels).opts(
-        title=f'3. K-means clusters (k={k}, {sel_year}{sil_txt}, all {len(d)} cities)',
+    plot = (hv.Overlay(layers) * labels).opts(
+        title='',
         xlabel='Median family income ($/year)',
-        ylabel='Average rent ($ per month)',
+        ylabel='Average rent ($/mo)',
         xformatter=NumeralTickFormatter(format='$0,0'),
         yformatter=NumeralTickFormatter(format='$0,0'),
+        xrotation=35,
         legend_position='bottom',
         legend_opts={'orientation': 'vertical', 'label_text_font_size': '8pt'},
         padding=0.18,
-        height=500,
-        width=600,
+        height=400,
+        responsive=True,
+        toolbar='above',
+        active_tools=[],
         axiswise=True,
+    )
+    return pn.Column(
+        _panel_header(f'3. K-means clusters (k={k}, {sel_year})', f'All {len(d)} cities{sil_txt}'),
+        pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
+        sizing_mode='stretch_width',
     )
 
 
@@ -350,27 +490,32 @@ def unit_bars(cities, structure, sel_year):
         & df.bedroom.isin(BEDROOM_ORDER)
     ].dropna(subset=['avg_rent']).copy()
     if d.empty:
-        return pn.pane.Markdown('No data for this selection.')
+        return pn.pane.Markdown('No data for this selection.', sizing_mode='stretch_width')
 
     # Preserve all 4 bedroom slots per city so order and colors stay consistent even when a unit type is missing
     sel_cities = sorted(d['city'].unique())
     grid = pd.MultiIndex.from_product([sel_cities, BEDROOM_ORDER], names=['city', 'bedroom'])
     d = d.set_index(['city', 'bedroom'])['avg_rent'].reindex(grid).reset_index()
 
-    return d.hvplot.bar(
+    plot = d.hvplot.bar(
         x='city',
         y='avg_rent',
         by='bedroom',
         color=BEDROOM_PALETTE,
         xlabel='City',
-        ylabel='Average rent ($ per month)',
+        ylabel='Average rent ($/mo)',
         yformatter=NumeralTickFormatter(format='$0,0'),
-        title=f'4. Average rent by unit type ({sel_year}, {structure})',
+        title='',
         legend='top',
         rot=90,
-        height=500,
-        width=800,
-    ).opts(axiswise=True)
+        height=400,
+        responsive=True,
+    ).opts(axiswise=True, toolbar='above', active_tools=[])
+    return pn.Column(
+        _panel_header(f'4. Average rent by unit type ({sel_year})', structure),
+        pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
+        sizing_mode='stretch_width',
+    )
 
 
 # panel 5: zone-level swarm plot with 30% affordable rent alert line
@@ -380,7 +525,7 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
             '**Zone-level data not found (`data/processed/zones.parquet`).** '
             'Run `python main.py` to generate the zone dataset.',
             alert_type='warning',
-            width=1050,
+            sizing_mode='stretch_width',
         )
 
     d = zones_df[
@@ -391,7 +536,10 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
     ].dropna(subset=['avg_rent']).copy()
 
     if d.empty:
-        return pn.pane.Markdown(f'No zone-level data for this selection in {sel_year}.')
+        return pn.pane.Markdown(
+            f'No zone-level data for this selection in {sel_year}.',
+            sizing_mode='stretch_width',
+        )
 
     affordable_rent = income * 0.30 / 12
     d['pct_of_income'] = d['avg_rent'] * 12 / income * 100
@@ -443,30 +591,34 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
     y_lo = min(float(d['avg_rent'].min()), affordable_rent) * 0.90
     y_hi = max(float(d['avg_rent'].max()), affordable_rent) * 1.07
 
-    return (hv.Overlay(layers) * hline).opts(
-        title=(
-            f'5. Zone-level rents ({sel_year}, {bedroom}); '
-            f'red line = 30% threshold (${affordable_rent:,.0f}/mo) — {n_above}/{len(d)} zones above'
-        ),
+    plot = (hv.Overlay(layers) * hline).opts(
+        title='',
         xlabel='City (each dot = 1 CMHC survey zone)',
-        ylabel='Average rent ($ per month)',
+        ylabel='Average rent ($/mo)',
         yformatter=NumeralTickFormatter(format='$0,0'),
         xticks=[(i, c) for i, c in enumerate(city_order)],
-        xrotation=25,
+        xrotation=45,
         xlim=(-0.6, len(city_order) - 0.4),
         ylim=(y_lo, y_hi),
-        legend_position='top_right',
-        height=400,
-        width=1050,
+        legend_position='bottom',
+        height=380,
+        responsive=True,
+        toolbar='above',
+        active_tools=[],
         axiswise=True,
+    )
+    return pn.Column(
+        _panel_header(
+            f'5. Zone-level rents ({sel_year}, {bedroom})',
+            f'Red dashed line = 30% threshold (${affordable_rent:,.0f}/mo) — {n_above}/{len(d)} zones above',
+        ),
+        pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
+        sizing_mode='stretch_width',
     )
 
 
 # panel 6: sortable table
 def table(cities, structure, bedroom, years):
-    #d = subset(cities, structure, bedroom, years)[
-    #    ['city', 'year', 'avg_rent', 'median_family_income', 'rent_to_income', 'is_imputed']
-    #]
     d = df[
         df.city.isin(cities)
         & (df.structure == structure)
@@ -492,24 +644,75 @@ def table(cities, structure, bedroom, years):
         'Rent-to-income ratio': NumberFormatter(format='0.0%'),
     }
     return pn.widgets.Tabulator(
-        d, height=400, width=400, show_index=False, disabled=True, formatters=formatters
+        d,
+        height=380,
+        sizing_mode='stretch_width',
+        layout='fit_data',
+        pagination='local',
+        page_size=10,
+        show_index=False,
+        disabled=True,
+        formatters=formatters,
     )
 
 
-kpi_pane = pn.bind(kpis, city, structure, bedroom, years, income, afford_year)
-trend_pane = pn.Column(trend_mode, pn.bind(trend, city, structure, bedroom, years, trend_mode))
-bar_pane = pn.Column(afford_year, pn.bind(afford, city, structure, bedroom, afford_year, income))
-cluster_pane = pn.Column(
-    pn.Row(cluster_year, cluster_k, cluster_highlight),
-    pn.bind(cluster_scatter, city, structure, bedroom, cluster_year, cluster_k, cluster_highlight),
+kpi_pane = pn.panel(
+    pn.bind(kpis, city, structure, bedroom, years, income, afford_year),
+    sizing_mode='stretch_width',
 )
-unit_pane = pn.Column(unit_year, pn.bind(unit_bars, city, structure, unit_year))
-swarm_pane = pn.Column(swarm_year, pn.bind(zone_swarm, city, structure, bedroom, swarm_year, income))
-table_pane = pn.bind(table, city, structure, bedroom, years)
+trend_pane = _panel_card(
+    trend_mode,
+    pn.panel(pn.bind(trend, city, structure, bedroom, years, trend_mode), sizing_mode='stretch_width'),
+    basis=440,
+    grow=1,
+)
+bar_pane = _panel_card(
+    afford_year,
+    pn.panel(pn.bind(afford, city, structure, bedroom, afford_year, income), sizing_mode='stretch_width'),
+    basis=440,
+    grow=1,
+)
+cluster_controls = pn.FlexBox(
+    cluster_year,
+    cluster_k,
+    cluster_highlight,
+    flex_wrap='wrap',
+    align_items='end',
+    sizing_mode='stretch_width',
+    styles={'gap': '8px'},
+)
+cluster_pane = _panel_card(
+    cluster_controls,
+    pn.panel(
+        pn.bind(cluster_scatter, city, structure, bedroom, cluster_year, cluster_k, cluster_highlight),
+        sizing_mode='stretch_width',
+    ),
+    basis=440,
+    grow=1,
+)
+unit_pane = _panel_card(
+    unit_year,
+    pn.panel(pn.bind(unit_bars, city, structure, unit_year), sizing_mode='stretch_width'),
+    basis=440,
+    grow=1,
+)
+swarm_pane = _panel_card(
+    swarm_year,
+    pn.panel(pn.bind(zone_swarm, city, structure, bedroom, swarm_year, income), sizing_mode='stretch_width'),
+    basis=520,
+    grow=2,
+)
+table_pane = _panel_card(
+    _panel_header('6. Data table', 'Swipe horizontally on mobile to see all columns'),
+    pn.panel(pn.bind(table, city, structure, bedroom, years), sizing_mode='stretch_width'),
+    basis=360,
+    grow=1,
+)
 
 
 template = pn.template.FastListTemplate(
     title='Canadian Rental Affordability',
+    sidebar_width=300,
     sidebar=[
         pn.pane.Markdown('### Global filters\nThese filters impact every panel.'),
         city,
@@ -520,12 +723,9 @@ template = pn.template.FastListTemplate(
     ],
     main=[
         kpi_pane,
-        pn.Row(trend_pane, bar_pane),
-        pn.Row(cluster_pane, unit_pane),
-        pn.Row(swarm_pane, pn.Column(
-            pn.pane.Markdown("### 6. Data table"),
-            table_pane
-        )),
+        _responsive_row(trend_pane, bar_pane),
+        _responsive_row(cluster_pane, unit_pane),
+        _responsive_row(swarm_pane, table_pane),
     ],
     accent=ACCENT,
 )
