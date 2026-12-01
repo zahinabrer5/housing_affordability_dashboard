@@ -1,0 +1,12 @@
+- Naive Forecasting
+- Choropleth
+    - Aggregate to provincial level
+- ~~Align right-most KPI with Plot 2~~
+- Make labels of clusters(?)
+    - ~~Color KPI titles black~~
+- Replace table with another visualization
+    - ~~Top or worst 5 renting cities~~
+- Incorporate the user-inputted income more into visualizations
+    - OR make it...(?)
+- Check for __outliers__
+- \[Visualizatio for\] which cities have more of each bedroom / dwelling type

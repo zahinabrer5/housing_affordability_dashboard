@@ -172,7 +172,7 @@ def _panel_card(*items, basis=440, grow=1):
 
 def _panel_header(title, subtitle=None):
     """Wrapping Markdown header so long dynamic titles never clip on narrow phone screens."""
-    md = f'#### {title}'
+    md = f'## {title}'
     if subtitle:
         md += f'\n<span style="font-size:0.85em; color:#555;">{subtitle}</span>'
     return pn.pane.Markdown(md, sizing_mode='stretch_width', margin=(0, 0, 4, 0))
@@ -468,7 +468,7 @@ def cluster_scatter(cities, structure, bedroom, sel_year, k, highlight):
         legend_position='bottom',
         legend_opts={'orientation': 'vertical', 'label_text_font_size': '8pt'},
         padding=0.18,
-        height=400,
+        height=500,
         responsive=True,
         toolbar='above',
         active_tools=[],
@@ -508,7 +508,7 @@ def unit_bars(cities, structure, sel_year):
         title='',
         legend='top',
         rot=90,
-        height=400,
+        height=500,
         responsive=True,
     ).opts(axiswise=True, toolbar='above', active_tools=[])
     return pn.Column(
@@ -601,7 +601,7 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
         xlim=(-0.6, len(city_order) - 0.4),
         ylim=(y_lo, y_hi),
         legend_position='bottom',
-        height=380,
+        height=500,
         responsive=True,
         toolbar='above',
         active_tools=[],
@@ -627,6 +627,22 @@ def table(cities, structure, bedroom, years):
     ].dropna(subset=['avg_rent'])[
         ['city', 'year', 'structure', 'bedroom', 'avg_rent', 'median_family_income', 'rent_to_income', 'is_imputed']
     ]
+    # filter out the top 3 and worst 3 renting cities (use average rent-to-income ratio as the metric)
+    city_avg = (d.groupby('city', as_index=False)['rent_to_income']
+        .mean()
+        .rename(columns={'rent_to_income': 'mean_rent_to_income'})
+        .sort_values('mean_rent_to_income', ascending=False))
+    top5 = city_avg.head(3)
+    worst5 = city_avg.iloc[::-1].head(3)
+    top5 = top5.rename(columns={
+        'city': 'City',
+        'mean_rent_to_income': 'Average rent-to-income ratio',
+    })
+    worst5 = worst5.rename(columns={
+        'city': 'City',
+        'mean_rent_to_income': 'Average rent-to-income ratio',
+    })
+    '''
     d = d.rename(columns={
         'city': 'City',
         'year': 'Year',
@@ -637,22 +653,38 @@ def table(cities, structure, bedroom, years):
         'rent_to_income': 'Rent-to-income ratio',
         'is_imputed': 'Imputed?',
     })
+    '''
     formatters = {
-        'Year': NumberFormatter(format='0'),
-        'Avg rent ($/mo)': NumberFormatter(format='$0,0'),
-        'Median family income ($)': NumberFormatter(format='$0,0'),
-        'Rent-to-income ratio': NumberFormatter(format='0.0%'),
+        #'Year': NumberFormatter(format='0'),
+        #'Avg rent ($/mo)': NumberFormatter(format='$0,0'),
+        #'Median family income ($)': NumberFormatter(format='$0,0'),
+        'Average rent-to-income ratio': NumberFormatter(format='0.0%'),
     }
-    return pn.widgets.Tabulator(
-        d,
-        height=380,
-        sizing_mode='stretch_width',
-        layout='fit_data',
-        pagination='local',
-        page_size=10,
-        show_index=False,
-        disabled=True,
-        formatters=formatters,
+    return pn.Column(
+        pn.pane.Markdown('### Top 3 affordable cities'),
+        pn.widgets.Tabulator(
+            top5,
+            height=200,
+            sizing_mode='stretch_width',
+            layout='fit_data',
+            #pagination='local',
+            #page_size=10,
+            show_index=False,
+            disabled=True,
+            formatters=formatters,
+        ),
+        pn.pane.Markdown('### Top 3 expensive cities'),
+        pn.widgets.Tabulator(
+            worst5,
+            height=200,
+            sizing_mode='stretch_width',
+            layout='fit_data',
+            #pagination='local',
+            #page_size=10,
+            show_index=False,
+            disabled=True,
+            formatters=formatters,
+        ),
     )
 
 
@@ -703,7 +735,7 @@ swarm_pane = _panel_card(
     grow=2,
 )
 table_pane = _panel_card(
-    _panel_header('6. Data table', 'Swipe horizontally on mobile to see all columns'),
+    _panel_header('6. Data table', 'Taking the average rent-to-income ratio over your selected year range'),
     pn.panel(pn.bind(table, city, structure, bedroom, years), sizing_mode='stretch_width'),
     basis=360,
     grow=1,
