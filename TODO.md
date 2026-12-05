@@ -1,3 +1,4 @@
+- Add French toggle
 - Naive Forecasting
 - Choropleth
     - Aggregate to provincial level

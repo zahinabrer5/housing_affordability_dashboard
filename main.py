@@ -353,7 +353,7 @@ def impute(tidy):
 
 
 def main():
-    # download_data()
+    download_data()
 
     rent = make_rent_df()
 
