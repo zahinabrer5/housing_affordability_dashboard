@@ -6,16 +6,18 @@ Uses historical data from 2019 to 2023. I chose these years because the CMHC ren
 
 ### Installation
 
-Run the following in Command Prompt or a terminal from the root directory after cloning:
+Run the following in Command Prompt or a terminal:
 ```bash
+git clone https://github.com/zahinabrer5/housing_affordability_dashboard.git
+cd housing_affordability_dashboard
 python -m venv venv
 venv\Scripts\activate.bat
 pip install -r requirements.txt
 panel serve app.py --show # enjoy :)
 ```
-> **Notes**:
-> - To activate the virtual environment (`venv`) in Linux, run `source venv/bin/activate`
-> - The processed data is already included in this repo, but if you want to download and analyze/process the data again, run `python main.py` before the `panel` command.
+**Notes**:
+- To activate the virtual environment (`venv`) in Linux, run `source venv/bin/activate`
+- The processed data is already included in this repo, but if you want to download and analyze/process the data again, run `python main.py` before the `panel` command.
 
 ### Attributions
 
