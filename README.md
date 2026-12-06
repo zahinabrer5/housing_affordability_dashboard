@@ -6,14 +6,16 @@ Uses historical data from 2019 to 2023. I chose these years because the CMHC ren
 
 ### Installation
 
-Run the following commands from the root directory after cloning:
+Run the following in Command Prompt or a terminal from the root directory after cloning:
 ```bash
 python -m venv venv
-source venv/bin/activate # or run the following on Windows' Command Prompt: venv\Scripts\activate.bat
+venv\Scripts\activate.bat
 pip install -r requirements.txt
-python main.py # will tell you to make directories for data if not made already
 panel serve app.py --show # enjoy :)
 ```
+> **Notes**:
+> - To activate the virtual environment (`venv`) in Linux, run `source venv/bin/activate`
+> - The processed data is already included in this repo, but if you want to download and analyze/process the data again, run `python main.py` before the `panel` command.
 
 ### Attributions
 

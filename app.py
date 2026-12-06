@@ -369,6 +369,7 @@ def afford(cities, structure, bedroom, sel_year, income):
         ylim=(0, max(30, max_pct_income) + 5),
         xlabel='City',
         title='',
+        #legend='bottom',
         height=300,
         responsive=True,
         rot=45,
@@ -379,7 +380,7 @@ def afford(cities, structure, bedroom, sel_year, income):
     return pn.Column(
         _panel_header(
             f'2. Rent as % of your income ({sel_year})',
-            'Red dashed line = 30% affordability threshold',
+            'Red dashed line = 30% affordability threshold; Red bars = expensive cities, yellow bars = moderate, green bars = affordable cities',
         ),
         pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
         sizing_mode='stretch_width',
@@ -610,7 +611,7 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
     return pn.Column(
         _panel_header(
             f'5. Zone-level rents ({sel_year}, {bedroom})',
-            f'Red dashed line = 30% threshold (${affordable_rent:,.0f}/mo) — {n_above}/{len(d)} zones above',
+            f'Red dashed line = 30% threshold (${affordable_rent:,.0f}/mo) - {n_above}/{len(d)} zones above',
         ),
         pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
         sizing_mode='stretch_width',

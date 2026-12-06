@@ -1,3 +1,4 @@
+- Add lots of comments in the code!
 - Add French toggle
 - Naive Forecasting
 - Choropleth
