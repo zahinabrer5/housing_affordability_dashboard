@@ -13,7 +13,7 @@ cd housing_affordability_dashboard
 python -m venv venv
 venv\Scripts\activate.bat
 pip install -r requirements.txt
-panel serve app.py --show # enjoy :)
+panel serve app.py --show
 ```
 **Notes**:
 - To activate the virtual environment (`venv`) in Linux, run `source venv/bin/activate`

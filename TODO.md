@@ -11,4 +11,4 @@
 - Incorporate the user-inputted income more into visualizations
     - OR make it...(?)
 - Check for __outliers__
-- \[Visualizatio for\] which cities have more of each bedroom / dwelling type
+- \[Visualization for\] which cities have more of each bedroom / dwelling type
