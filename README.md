@@ -6,6 +6,8 @@ Uses historical data from 2019 to 2023. I chose these years because the CMHC ren
 
 ![Screenshot of the dashboard](img/screenshot.png)
 
+---
+
 ### Installation
 
 Run the following in Command Prompt or a terminal:
@@ -20,6 +22,8 @@ panel serve app.py --show
 **Notes**:
 - To activate the virtual environment (`venv`) in Linux, run `source venv/bin/activate`
 - The processed data is already included in this repo, but if you want to download and analyze/process the data again, run `python main.py` before the `panel` command.
+
+---
 
 ### Attributions
 
