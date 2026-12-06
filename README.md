@@ -4,6 +4,8 @@ Compare Canadian household income data with housing/renting options in different
 
 Uses historical data from 2019 to 2023. I chose these years because the CMHC renting data's earliest records are from 2019 and Statistics Canada's latest household income data is from 2023.
 
+![Screenshot of the dashboard](img/screenshot.png)
+
 ### Installation
 
 Run the following in Command Prompt or a terminal:
@@ -22,5 +24,5 @@ panel serve app.py --show
 ### Attributions
 
 The original codebase was adapted from AI (especially since I was in a time crunch, since my partner dropped the semester and gave me a very short notice):
-- Claude: https://claude.ai/share/89e1adb6-9da9-46ec-8f83-7c00e612731a
-- Gemini: https://share.gemini.google/Y7AW7GfbAebU
+- Claude: <https://claude.ai/share/89e1adb6-9da9-46ec-8f83-7c00e612731a>
+- Gemini: <https://share.gemini.google/Y7AW7GfbAebU>
