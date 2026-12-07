@@ -101,7 +101,7 @@ income = pn.widgets.IntInput(
     sizing_mode='stretch_width',
 )
 reset_btn = pn.widgets.Button(
-    name='Reset filters',
+    name='Reset Filters',
     color='danger',
 )
 
@@ -351,7 +351,7 @@ def trend(cities, structure, bedroom, years, mode):
         yformatter=NumeralTickFormatter(format=yfmt),
         rot=25,
         title='',
-        legend='bottom',
+        legend='right',
         height=500,
         responsive=True,
         hover_cols=['city'],
@@ -376,18 +376,18 @@ def afford(cities, structure, bedroom, sel_year, income):
     d['pct_of_income'] = d.avg_rent * 12 / income * 100
     d = d.sort_values('pct_of_income', ascending=False)
     max_pct_income = d.head(1)['pct_of_income'].item()
+    d = d.rename(columns={'pct_of_income': '% of income'})
     bars = d.hvplot.bar(
         x='city',
-        y='pct_of_income',
-        color='pct_of_income',
+        y='% of income',
+        color='% of income',
         cmap=['green', 'orange', 'red'],
         clim=(15, 45),
-        colorbar=False,
+        colorbar=True,
         ylabel='Rent as % of your income',
         ylim=(0, max(30, max_pct_income) + 5),
         xlabel='City',
         title='',
-        #legend='bottom',
         height=300,
         responsive=True,
         rot=45,
@@ -573,6 +573,8 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
         mask = d['city'] == c
         d.loc[mask, 'x_pos'] = city_to_idx[c] + _beeswarm_offsets(d.loc[mask, 'avg_rent'].to_numpy(), y_span)
 
+    min_rent_threshold = d['avg_rent'].min() + 100
+
     hover = HoverTool(tooltips=[
         ('City', '@city'),
         ('Zone', '@zone'),
@@ -584,8 +586,9 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
     for flag, label, color in [
         (False, 'Affordable (<= 30% income)', ACCENT),
         (True, 'Above 30% threshold', ALERT_RED),
+        (False, 'Most affordable (min. avg. rent + $100)', 'orange'),
     ]:
-        sub = d[d['above_limit'] == flag]
+        sub = d[d['avg_rent'] <= min_rent_threshold] if color == 'orange' else d[d['above_limit'] == flag]
         if sub.empty:
             continue
         layers.append(
@@ -650,7 +653,7 @@ def table(cities, structure, bedroom, years):
     city_avg = (d.groupby('city', as_index=False)['rent_to_income']
         .mean()
         .rename(columns={'rent_to_income': 'mean_rent_to_income'})
-        .sort_values('mean_rent_to_income', ascending=False))
+        .sort_values('mean_rent_to_income', ascending=True))
     top5 = city_avg.head(3)
     worst5 = city_avg.iloc[::-1].head(3)
     top5 = top5.rename(columns={
@@ -781,5 +784,6 @@ template = pn.template.FastListTemplate(
         _responsive_row(swarm_pane, table_pane),
     ],
     accent=ACCENT,
+    busy_indicator=None,
 )
 template.servable()
