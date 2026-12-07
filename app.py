@@ -94,7 +94,7 @@ years = pn.widgets.IntRangeSlider(
     sizing_mode='stretch_width',
 )
 income = pn.widgets.IntInput(
-    name='Your household income ($/year)',
+    name='Your household income (CAD/year)',
     value=70000,
     step=5000,
     start=10000,
@@ -158,12 +158,14 @@ afford_year = pn.widgets.Select(
 )
 
 
+# ensure "Highlight cluster" dropdown values are synced with k-value cluster labels
 def _sync_cluster_options(event):
     opts = ['All'] + CLUSTER_LABELS[int(event.new)]
     new_val = cluster_highlight.value if cluster_highlight.value in opts else 'All'
     cluster_highlight.param.update(options=opts, value=new_val)
 
 
+# ensure year dropdowns are synced with the user-inputted year range
 def _sync_year_selectors(event):
     lo, hi = int(event.new[0]), int(event.new[1])
     opts = list(range(lo, hi + 1))
@@ -590,6 +592,7 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
         (True, 'Above 30% threshold', ALERT_RED),
         (False, 'Most affordable (min. avg. rent + $100)', 'orange'),
     ]:
+        # select the most affordable data points if the color is orange, otherwise use the flag
         sub = d[d['avg_rent'] <= min_rent_threshold] if color == 'orange' else d[d['above_limit'] == flag]
         if sub.empty:
             continue
