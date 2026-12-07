@@ -135,6 +135,7 @@ trend_mode = pn.widgets.RadioButtonGroup(
 cluster_year = pn.widgets.Select(
     name='Year', options=list(range(MIN_YEAR, MAX_YEAR + 1)), value=MAX_YEAR, width=90
 )
+# changing "widgets" to "ui" will show the name, but also changes the styling...
 cluster_k = pn.widgets.RadioButtonGroup(
     name='Clusters (k)', options=[2, 3], value=3, width=90, align='end'
 )
@@ -632,7 +633,7 @@ def zone_swarm(cities, structure, bedroom, sel_year, income):
     return pn.Column(
         _panel_header(
             f'5. Zone-level rents ({sel_year}, {bedroom})',
-            f'Red dashed line = 30% threshold (${affordable_rent:,.0f}/mo) - {n_above}/{len(d)} zones above',
+            f'Red dashed line = 30% threshold (${affordable_rent:,.0f}/mo) - {n_above}/{len(d)} zones above. Each "zone" is a part of a city, representing a CMHC survey zone in the city.',
         ),
         pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
         sizing_mode='stretch_width',
