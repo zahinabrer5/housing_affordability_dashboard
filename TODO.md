@@ -1,5 +1,5 @@
 - Add lots of comments in the code!
-- Add French toggle
+- ~~Add French toggle~~
 - Naive Forecasting
 - Choropleth
     - Aggregate to provincial level

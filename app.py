@@ -44,6 +44,9 @@ df = pd.read_parquet('data/processed/tidy.parquet')
 ZONES_PATH = Path('data/processed/zones.parquet')
 zones_df = pd.read_parquet(ZONES_PATH) if ZONES_PATH.exists() else None
 
+# TODO: add language toggle
+lang_toggle = pn.widgets.RadioButtonGroup(options=['EN', 'FR'], value='EN')
+
 CITIES = sorted(df.city.unique())
 MIN_YEAR, MAX_YEAR = int(df.year.min()), int(df.year.max())
 BEDROOM_ORDER = ['Bachelor', '1 Bedroom', '2 Bedroom', '3 Bedroom +']
@@ -97,6 +100,21 @@ income = pn.widgets.IntInput(
     start=10000,
     sizing_mode='stretch_width',
 )
+reset_btn = pn.widgets.Button(
+    name='Reset filters',
+    color='danger',
+)
+
+
+def reset_filters(event):
+    city.value = CITIES[:4]
+    structure.value = 'Apartment + row'
+    bedroom.value = '2 Bedroom'
+    years.value = (MIN_YEAR, MAX_YEAR)
+    income.value=70000
+
+
+reset_btn.on_click(reset_filters)
 
 # the following ensures that the user input is preserved across browser reloads
 if pn.state.location:
@@ -747,12 +765,14 @@ template = pn.template.FastListTemplate(
     title='Canadian Rental Affordability',
     sidebar_width=300,
     sidebar=[
+        lang_toggle,
         pn.pane.Markdown('### Global filters\nThese filters impact every panel.'),
         city,
         structure,
         bedroom,
         years,
         income,
+        reset_btn,
     ],
     main=[
         kpi_pane,
