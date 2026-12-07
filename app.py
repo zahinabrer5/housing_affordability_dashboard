@@ -193,7 +193,8 @@ def _panel_header(title, subtitle=None):
     """Wrapping Markdown header so long dynamic titles never clip on narrow phone screens."""
     md = f'## {title}'
     if subtitle:
-        md += f'\n<span style="font-size:0.85em; color:#555;">{subtitle}</span>'
+        md += f'\n<span style="font-size:1em; color:#555;">{subtitle}</span>'
+        #md += f'\n#### {subtitle}'
     return pn.pane.Markdown(md, sizing_mode='stretch_width', margin=(0, 0, 4, 0))
 
 
@@ -532,7 +533,7 @@ def unit_bars(cities, structure, sel_year):
         responsive=True,
     ).opts(axiswise=True, toolbar='above', active_tools=[])
     return pn.Column(
-        _panel_header(f'4. Average rent by unit type ({sel_year})', structure),
+        _panel_header(f'4. Average rent by unit type ({sel_year})', f'Dwelling type selected = {structure}'),
         pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
         sizing_mode='stretch_width',
     )
