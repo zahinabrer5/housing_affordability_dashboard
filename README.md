@@ -29,4 +29,4 @@ panel serve app.py --show
 
 The original codebase was adapted from AI (especially since I was in a time crunch, since my partner dropped the semester and gave me a very short notice):
 - Claude: <https://claude.ai/share/89e1adb6-9da9-46ec-8f83-7c00e612731a>
-- Gemini: <https://share.gemini.google/Y7AW7GfbAebU>
+- Gemini: <https://share.gemini.google/sNSHToN1TQto>
