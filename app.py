@@ -280,6 +280,26 @@ def _label_y_positions(frame, y_offset):
     return ys + signs * y_offset
 
 
+def _holt_forecast_series(yrs, vals, horizon=3, alpha=0.8, beta=0.2):
+    y = np.asarray(vals, dtype=float)
+    x = np.asarray(yrs, dtype=int)
+    if len(y) < 2:
+        return [], []
+
+    level = y[0]
+    trend = y[1] - y[0]
+    for t in range(1, len(y)):
+        prev_level = level
+        level = alpha * y[t] + (1.0 - alpha) * (level + trend)
+        trend = beta * (level - prev_level) + (1.0 - beta) * trend
+
+    last_x = int(x[-1])
+    last_y = float(y[-1])
+    f_x = [last_x] + [last_x + h for h in range(1, horizon + 1)]
+    f_y = [last_y] + [max(0.0, level + h * trend) for h in range(1, horizon + 1)]
+    return f_x, f_y
+
+
 # KPI cards (static summary statistics)
 def kpis(cities, structure, bedroom, years, income, sel_year):
     d = subset(cities, structure, bedroom, years)
@@ -334,34 +354,100 @@ def kpis(cities, structure, bedroom, years, income, sel_year):
     )
 
 
-# panel 1: trend
-def trend(cities, structure, bedroom, years, mode):
-    d = subset(cities, structure, bedroom, years).copy()
+# panel 1: trend + Holt linear forecast
+def trend(cities, structure, bedroom, years, mode, horizon=3):
+    d = subset(cities, structure, bedroom, years).sort_values(['city', 'year']).copy()
     if d.empty:
         return pn.pane.Markdown('No data for this selection.', sizing_mode='stretch_width')
+
     if mode.startswith('Index'):
         d['value'] = d.groupby('city').avg_rent.transform(lambda s: s / s.iloc[0] * 100)
         ylabel = 'Rent index (first year = 100)'
         yfmt = '0,0'
+        val_fmt = '{0.1f}'
     else:
         d['value'], ylabel = d.avg_rent, 'Average rent ($/mo)'
         yfmt = '$0,0'
-    plot = d.hvplot.line(
-        x='year',
-        y='value',
-        by='city',
-        ylabel=ylabel,
-        xlabel='Year (October survey)',
-        yformatter=NumeralTickFormatter(format=yfmt),
-        rot=25,
+        val_fmt = '{$0,0}'
+
+    palette = hv.Cycle('Category10').values
+    obs_hover = HoverTool(tooltips=[
+        ('City', '@city'),
+        ('Year', '@year{0}'),
+        ('Value', f'@value{val_fmt}'),
+        ('Type', 'Observed'),
+    ])
+    fc_hover = HoverTool(tooltips=[
+        ('City', '@city'),
+        ('Year', '@year{0}'),
+        ('Forecast', f'@value{val_fmt}'),
+        ('Type', 'Holt forecast'),
+    ])
+
+    layers = []
+    city_list = sorted(d['city'].unique())
+    for i, c in enumerate(city_list):
+        col = palette[i % len(palette)]
+        sub = d[d['city'] == c].assign(series_type='Observed')
+
+        obs_curve = hv.Curve(
+            sub,
+            kdims=['year'],
+            vdims=['value', 'city', 'series_type'],
+            label=c,
+        ).opts(
+            color=col,
+            line_width=2.2,
+            line_dash='solid',
+            tools=[obs_hover],
+            axiswise=True,
+        )
+        layers.append(obs_curve)
+
+        f_yrs, f_vals = _holt_forecast_series(sub['year'], sub['value'], horizon=horizon)
+        if f_yrs:
+            fc_df = pd.DataFrame({
+                'year': f_yrs,
+                'value': f_vals,
+                'city': c,
+                'series_type': 'Holt forecast',
+            })
+            fc_curve = hv.Curve(
+                fc_df,
+                kdims=['year'],
+                vdims=['value', 'city', 'series_type'],
+                label=f'{c} (forecast)',
+            ).opts(
+                color=col,
+                line_width=2.2,
+                line_dash='dotted',
+                tools=[fc_hover],
+                axiswise=True,
+            )
+            layers.append(fc_curve)
+
+    # Set x-axis ticks to integer years across both observed and forecast range
+    all_years = sorted(set(d['year'].astype(int)).union(
+        *[range(int(d['year'].max()) + 1, int(d['year'].max()) + horizon + 1)]
+    ))
+
+    plot = hv.Overlay(layers).opts(
         title='',
-        legend='right',
-        height=500,
+        xlabel='Year (October survey; dotted = Holt forecast)',
+        ylabel=ylabel,
+        xformatter=NumeralTickFormatter(format='0'),
+        yformatter=NumeralTickFormatter(format=yfmt),
+        xticks=all_years,
+        xrotation=25,
+        legend_position='right',
+        height=675,
         responsive=True,
-        hover_cols=['city'],
-    ).opts(axiswise=True, toolbar='above', active_tools=[])
+        toolbar='above',
+        active_tools=[],
+        axiswise=True,
+    )
     return pn.Column(
-        _panel_header('1. Average rent over time'),
+        _panel_header('1. Average rent over time', 'Solid = historical data, dotted = Holt linear forecast'),
         pn.pane.HoloViews(plot, sizing_mode='stretch_width'),
         sizing_mode='stretch_width',
     )
@@ -397,7 +483,7 @@ def afford(cities, structure, bedroom, sel_year, income):
         rot=45,
     ).opts(axiswise=True, active_tools=[])
     plot = (bars * hv.HLine(30).opts(color='red', line_dash='dashed', axiswise=True)).opts(
-        axiswise=True, responsive=True, height=400, toolbar='above', active_tools=[]
+        axiswise=True, responsive=True, height=650, toolbar='above', active_tools=[]
     )
     return pn.Column(
         _panel_header(
