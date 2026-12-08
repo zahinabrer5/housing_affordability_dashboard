@@ -27,6 +27,6 @@ panel serve app.py --show
 
 ### Attributions
 
-The original codebase was adapted from AI (especially since I was in a time crunch, since my partner dropped the semester and gave me a very short notice):
+The majority of the codebase has been adapted from AI, but don't worry, I checked over the code and made corrections and customizations as required. I did this mostly because I was in a time crunch, since my partner dropped the semester and gave me a very short notice. Also, I'm sad to say this, but AI has gotten way better at programming and rapid software development to the point that it's better than 99% of human programmers. :(
 - Claude: <https://claude.ai/share/89e1adb6-9da9-46ec-8f83-7c00e612731a>
 - Gemini: <https://share.gemini.google/sNSHToN1TQto>

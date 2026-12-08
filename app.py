@@ -280,6 +280,7 @@ def _label_y_positions(frame, y_offset):
     return ys + signs * y_offset
 
 
+# the horizon parameter defines how many years to forecast
 def _holt_forecast_series(yrs, vals, horizon=3, alpha=0.8, beta=0.2):
     y = np.asarray(vals, dtype=float)
     x = np.asarray(yrs, dtype=int)
@@ -290,6 +291,7 @@ def _holt_forecast_series(yrs, vals, horizon=3, alpha=0.8, beta=0.2):
     trend = y[1] - y[0]
     for t in range(1, len(y)):
         prev_level = level
+        # apply equations for Holt Linear Trend Exponential Smoothing 
         level = alpha * y[t] + (1.0 - alpha) * (level + trend)
         trend = beta * (level - prev_level) + (1.0 - beta) * trend
 
